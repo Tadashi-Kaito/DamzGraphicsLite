@@ -13,26 +13,32 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - Uses the long-standing `MYMOD`, `NEEDGAME`, `ON_MOD_PRELOAD`, and `ON_MOD_LOAD` declarations only.
 - Build workflow pins the AML header snapshot at `84abff8a0c8606b9e8147030171ccad5c3be4500`.
 - The pinned `iaml.h` declares `IAML_VER 01030000`. This is the interface-header version, not the AML app/core version.
-- Runtime loading still needs testing with the user's installed AML v1.4 build.
+- Config storage now uses the documented AML `GetAndroidDataPath()` interface instead of a hard-coded `/sdcard/Android/data/... ` path.
 
 ## Current implementation status
 - [x] ARM64 shared-library build
 - [x] AML mod metadata and GTA SA package restriction
 - [x] Minimal safe-startup build (v0.1.1)
 - [x] Read-only renderer symbol diagnostics (v0.1.2–v0.1.3)
-- [x] Persistent settings parser and safe default config creation (v0.1.4)
+- [x] Persistent settings parser and default config creation
+- [x] Config path resolved from AML Android data directory (v0.1.5)
 - [x] Runtime startup test for v0.1.1 and v0.1.3 reported successful by the user
-- [ ] Runtime startup/config-file test for v0.1.4 (pending)
+- [ ] Runtime startup/config-file test for v0.1.5 (pending)
 - [ ] Diagnose previous black-screen regression
 - [ ] Reintroduce RenderWare diagnostics only after a clean startup test
 - [ ] Enable and validate actual graphics-setting changes
-- [ ] In-game settings UI (saved configuration foundation now exists)
+- [ ] In-game settings UI
 - [ ] FPS and visual-quality profiling on Redmi 9C
+
+## Config file
+The plugin resolves its base folder from AML at runtime, then creates:
+`<AML Android data path>/DamzMods/DamzGraphicsLite/settings.ini`
+The exact absolute path is logged as `Resolved config path`. The plugin logs directory-creation and file-write failures instead of silently ignoring them.
 
 ## Black-screen regression / safe startup
 The previous v0.1.0 build compiled successfully but caused a black screen when installed. The user confirmed GTA SA starts normally when the plugin is removed. The exact runtime fault is not yet proven.
 
-Version 0.1.1 disabled all RenderWare symbol lookups, initialization callbacks, and hooks. The user confirmed the game starts with v0.1.1; v0.1.3's read-only symbol probe was also reported to start successfully. Version 0.1.4 adds only a small INI settings parser and default-file creation under `Android/data/com.rockstargames.gtasa/files/DamzMods/DamzGraphicsLite/`. It still does not call RenderWare, register callbacks, install hooks, or change graphics. Renderer work remains gated on further verified API/lifecycle research.
+Version 0.1.1 disabled all RenderWare symbol lookups, initialization callbacks, and hooks. The user confirmed the game starts with v0.1.1; v0.1.3's read-only symbol probe was also reported to start successfully. Version 0.1.5 changes only config-path resolution and file diagnostics. It still does not call RenderWare, register callbacks, install hooks, or change graphics. Renderer work remains gated on a clean startup test and verified API/lifecycle research.
 
 ## Graphics approach
 Sharpening/filtering can improve perceived clarity but cannot recreate detail missing from source textures; real vehicle/road detail improvements require compatible replacement textures. Any future filtering override must be validated against RenderWare state lifetime and the game's render pipeline, with a low-cost default suitable for Redmi 9C-class hardware.
