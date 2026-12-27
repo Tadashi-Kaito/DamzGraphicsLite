@@ -33,33 +33,45 @@ This makes the per-texture read function a narrower integration point than a glo
 Source reference:
 - [TxdLoad.cpp — per-texture read and Android filter adjustment](https://github.com/Almamu/sa_modern/blob/1e1a60e8a2563df4867e239b01c818310b097f41/src/Game/RwStuff/TxdLoad.cpp)
 
-## v0.2.1 opt-in prototype
+## v0.2.1 prototype — rejected after device test
 
-The prototype intercepts the symbol:
-`_Z22RwTextureGtaStreamReadP8RwStream`
+A first opt-in prototype attempted to intercept
+`_Z22RwTextureGtaStreamReadP8RwStream` and alter the returned texture's
+filter metadata. The build succeeded, but the user reported a black screen
+when testing v0.2.1 with the feature supposedly disabled by default.
 
-The hook ABI is `RwTexture* (RwStream*)`. It calls the original function first, then changes only the low filter-mode byte in the returned texture's `filterAddressing` field. It preserves U/V address-mode bits.
+The exact cause is not proven. Possible areas to isolate include the new
+RenderWare SDK includes, code linked into the shared library, module-load
+initialization, and the hook implementation itself. Do not state that the hook
+was installed during the failing test: it was intended to be gated by config,
+and the user's actual config/log was not available to establish that.
 
-Config:
-- `texture_filtering=0`: default; no hook is installed.
-- `texture_filtering=1`: install the per-texture hook.
-- `texture_filter_mode=2`: force bilinear.
-- `texture_filter_mode=6`: use trilinear only when `RwRasterGetNumLevels()` reports more than one mip level; otherwise fall back to bilinear.
+The experiment has been removed from v0.2.2. No texture-filter hook is present
+in the v0.2.2 source. Do not re-enable this implementation without first
+isolating the regression through small, independently tested changes.
 
-If the read symbol is missing or AML hook installation fails, the plugin logs and leaves filtering inactive. If the mip-level query is unavailable, mode 6 falls back to bilinear. The prototype never generates mipmaps.
+## Further renderer research
 
-The AML header declares `Hook(targetAddr, newFn, orgFn)`; the implementation is based on that documented target/replacement/original contract:
-- [AML 1.3 header snapshot used by the build](https://github.com/RusJJ/AndroidModLoader/blob/84abff8a0c8606b9e8147030171ccad5c3be4500/mod/iaml.h)
-- [AML hook API documentation](https://github.com/RusJJ/AndroidModLoader/blob/69451dcf99c00b25a666e40cebf990551bb6d145/docs/DOCUMENTATION_EN.MD)
+An existing open-source SkyGFX Mobile implementation demonstrates that
+GTA SA Android 2.10 visual changes can be made through engine symbol lookups,
+renderer hooks, and version-specific instruction patches. Its color-filter
+and shading features are not simple configuration edits: they depend on
+register/stack layouts and binary offsets. This is a useful technical
+reference, not a drop-in safe implementation for DamzGraphicsLite.
 
-## Important limitations and safeguards
+For this project, candidate changes must be split into small experiments:
+1. Establish whether added SDK declarations alone affect plugin startup.
+2. Add read-only symbol checks only after the include-only test passes.
+3. Test one narrow renderer change at a time, with a known-good rollback build.
+4. Measure FPS/frame time and check scene changes on Redmi 9C before expanding.
 
-- Mipmapped filtering is only selected for an existing mip chain; the plugin does not generate mipmaps.
-- The prototype modifies the per-texture filter metadata after the game's original texture-read function returns.
-- No global render state, texture address mode, texture raster, or pixel data is modified.
-- The filter hook is opt-in and disabled by default. First test the build with the default settings; enable it in a separate test only after normal startup succeeds.
-- On-device checks are still needed to confirm that all target textures follow this stream-read path, that no other mod conflicts with the hook, and that frame-time cost remains acceptable on Redmi 9C.
-- This change affects texture sampling only. It does not create detail absent from the original textures or implement sharpening, lighting, gamma or contrast changes.
+Texture sampling cannot create detail missing from the source texture. Vehicle
+and road texture detail ultimately requires higher-quality replacement
+textures; any filter-only approach can change sampling appearance but cannot
+reconstruct source detail.
+
+`v0.2.2` restores the proven config-only implementation from v0.2.0 and has
+been confirmed by the user to enter gameplay.
 
 ## Stability gate
 
