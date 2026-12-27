@@ -102,6 +102,65 @@ static void ProbeDefaultTextureFilter()
               filterName, static_cast<unsigned>(state->FilterMode));
 }
 
+// Diagnostic pass-through hook. It deliberately forwards every render state
+// unchanged; no texture-filter override is enabled until runtime traffic is verified.
+static decltype(RwRenderStateSet) g_originalRenderStateSet = nullptr;
+static bool g_loggedFirstFilterState = false;
+
+static auto HookRwRenderStateSet(RwRenderState state, void* value)
+{
+    if (state == rwRENDERSTATETEXTUREFILTER && !g_loggedFirstFilterState)
+    {
+        g_loggedFirstFilterState = true;
+        DAMZ_LOGI("Texture-filter state reached the hook; forwarding unchanged.");
+    }
+
+    if (!g_originalRenderStateSet)
+        return false;
+
+    return g_originalRenderStateSet(state, value);
+}
+
+static void InstallRenderStateDiagnosticHook()
+{
+    if (!aml)
+    {
+        DAMZ_LOGI("AML interface unavailable; render-state hook skipped.");
+        return;
+    }
+
+    void* gameHandle = aml->GetLibHandle("libGTASA.so");
+    if (!gameHandle)
+    {
+        DAMZ_LOGI("libGTASA.so handle unavailable; render-state hook skipped.");
+        return;
+    }
+
+    const uintptr_t address = aml->GetSym(
+        gameHandle, "_Z16RwRenderStateSet13RwRenderStatePv");
+    if (!address)
+    {
+        DAMZ_LOGI("RwRenderStateSet symbol unavailable; hook skipped.");
+        return;
+    }
+
+    void* original = nullptr;
+    const bool installed = aml->Hook(
+        gameHandle,
+        reinterpret_cast<void*>(address),
+        &original);
+
+    if (!installed || !original)
+    {
+        DAMZ_LOGI("RwRenderStateSet diagnostic hook installation failed.");
+        return;
+    }
+
+    g_originalRenderStateSet =
+        reinterpret_cast<decltype(RwRenderStateSet)>(original);
+    DAMZ_LOGI("RwRenderStateSet diagnostic pass-through hook installed.");
+}
+
 static void OnRenderWareInitialized()
 {
     DAMZ_LOGI("RenderWare initialization completed; checking runtime symbols.");
@@ -136,5 +195,6 @@ ON_MOD_LOAD()
         DAMZ_LOGI("RenderWare init event symbol unavailable; runtime probe deferred.");
     }
 
-    DAMZ_LOGI("Graphics modifications remain disabled pending runtime validation.");
+    InstallRenderStateDiagnosticHook();
+    DAMZ_LOGI("Texture filtering remains unchanged; diagnostic hook only.");
 }
