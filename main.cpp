@@ -55,6 +55,12 @@ static void ProbeRenderWareSymbols()
     }
 }
 
+static void OnRenderWareInitialized()
+{
+    DAMZ_LOGI("RenderWare initialization completed; checking runtime symbols.");
+    ProbeRenderWareSymbols();
+}
+
 ON_MOD_PRELOAD()
 {
     DAMZ_LOGI("DamzGraphicsLite loading (GTA SA Android arm64)");
@@ -64,6 +70,23 @@ ON_MOD_LOAD()
 {
     DAMZ_LOGI("DamzGraphicsLite loaded.");
     DAMZ_LOGI("AML interface header baseline: %08X", IAML_VER);
-    ProbeRenderWareSymbols();
-    DAMZ_LOGI("Graphics hooks remain disabled until GTA SA 2.10 targets are verified.");
+
+    // Install the callback only when the exact GTA SA 2.10 symbol resolves.
+    // The callback runs after InitialiseRenderWare returns; it does not alter game state.
+    void* gameHandle = aml ? aml->GetLibHandle("libGTASA.so") : nullptr;
+    const uintptr_t initRwAddress = gameHandle
+        ? aml->GetSym(gameHandle, "_ZN5CGame20InitialiseRenderWareEv")
+        : 0;
+
+    if (initRwAddress)
+    {
+        Events::initRwEvent += OnRenderWareInitialized;
+        DAMZ_LOGI("RenderWare init event registered.");
+    }
+    else
+    {
+        DAMZ_LOGI("RenderWare init event symbol unavailable; runtime probe deferred.");
+    }
+
+    DAMZ_LOGI("Graphics modifications remain disabled pending runtime validation.");
 }
