@@ -1,6 +1,11 @@
 #include <mod/amlmod.h>
 #include <android/log.h>
 
+// GTA SA Android 2.10 ARM64 RenderWare declarations (compile-time foundation).
+#include <plugin-sdk/game_sa/plugin.h>
+#include <plugin-sdk/game_sa/Events.h>
+#include <plugin-sdk/renderware/RwRender.h>
+
 #if !defined(IAML_VER) || IAML_VER < 01030000
 #error "DamzGraphicsLite requires the baseline AML interface declarations (IAML_VER 1.3.0 or newer)."
 #endif
