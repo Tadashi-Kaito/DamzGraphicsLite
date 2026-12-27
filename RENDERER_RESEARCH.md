@@ -50,6 +50,13 @@ The experiment has been removed from v0.2.2. No texture-filter hook is present
 in the v0.2.2 source. Do not re-enable this implementation without first
 isolating the regression through small, independently tested changes.
 
+## Header-only startup isolation: v0.2.4–v0.2.6
+
+- v0.2.4 contains the base AML include plus plugin-sdk/game_sa/plugin.h; the user confirmed it reaches gameplay.
+- v0.2.5 added only plugin-sdk/renderware/RwTexture.h to that source. The user reported an immediate startup black screen.
+- This implicates the RwTexture.h include (or its transitive declarations/initialization/linker effects), but does not prove the exact loader-level cause.
+- v0.2.6 removes RwTexture.h and adds only plugin-sdk/renderware/RwRaster.h instead. It performs no RenderWare calls, hooks, callbacks, or visual changes. A compile success is not a device-safety result.
+
 ## Further renderer research
 
 An existing open-source SkyGFX Mobile implementation demonstrates that
@@ -70,12 +77,12 @@ and road texture detail ultimately requires higher-quality replacement
 textures; any filter-only approach can change sampling appearance but cannot
 reconstruct source detail.
 
-`v0.2.2` restores the proven config-only implementation from v0.2.0 and has
-been confirmed by the user to enter gameplay.
+`v0.2.2` restores the proven config-only implementation from v0.2.0. The user also confirmed v0.2.4 (with only plugin.h added) enters gameplay.
 
 ## Stability gate
 
 - v0.1.7 and v0.1.9 were confirmed by the user to enter gameplay.
-- v0.2.0 was also confirmed to enter gameplay.
+- v0.2.0, v0.2.2 and v0.2.4 were also confirmed to enter gameplay.
+- v0.2.5 (adding only RwTexture.h to v0.2.4) caused an immediate startup black screen. Keep v0.2.4 as the safe fallback.
 - v0.1.6 and v0.1.8 produced black screens on the user's device and must not be used.
 - Do not enable the v0.2.1 hook during the first startup test. The default-off build and the opt-in filter test are separate runtime test stages.
