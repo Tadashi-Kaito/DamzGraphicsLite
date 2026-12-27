@@ -46,6 +46,11 @@ static void ProbeRenderWareSymbols()
         {"RenderStateVectorCreate", "_Z25RxRenderStateVectorCreatei"},
         {"RenderStateVectorDestroy", "_Z26RxRenderStateVectorDestroyP19RxRenderStateVector"},
         {"RwRenderStateSet", "_Z16RwRenderStateSet13RwRenderStatePv"},
+        {"RwRenderStateGet", "_Z16RwRenderStateGet13RwRenderStatePv"},
+        {"RwTextureSetMipmapping", "_Z22RwTextureSetMipmappingi"},
+        {"RwTextureGetMipmapping", "_Z22RwTextureGetMipmappingv"},
+        {"RwTextureSetAutoMipmapping", "_Z26RwTextureSetAutoMipmappingi"},
+        {"RwTextureGetAutoMipmapping", "_Z26RwTextureGetAutoMipmappingv"},
     };
 
     for (const SymbolProbe& probe : probes)
