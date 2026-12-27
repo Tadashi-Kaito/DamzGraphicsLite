@@ -1,4 +1,5 @@
 #include <mod/amlmod.h>
+#include <plugin-sdk/game_sa/Events.h>
 #include <android/log.h>
 #include <algorithm>
 #include <cerrno>
@@ -30,6 +31,18 @@ struct GraphicsConfig
 static GraphicsConfig gConfig;
 static char gConfigDir[512] = {};
 static char gConfigFile[640] = {};
+static bool gDrawingEventReported = false;
+
+// Diagnostic only: confirms the verified Render2dStuff event is reached.
+// It does not call RenderWare functions or modify any game/render state.
+static void OnDrawingEvent()
+{
+    if (!gDrawingEventReported)
+    {
+        gDrawingEventReported = true;
+        DAMZ_LOGI("Render2dStuff drawing event reached; diagnostic callback is read-only.");
+    }
+}
 
 static float ClampFloat(float value, float minValue, float maxValue, float fallback)
 {
@@ -180,18 +193,22 @@ static void SaveDefaultConfigIfMissing()
         DAMZ_LOGI("Writing settings.ini failed at %s.", gConfigFile);
 }
 
-MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.5, DamzMods)
+MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.6, DamzMods)
 NEEDGAME(com.rockstargames.gtasa)
 
 ON_MOD_PRELOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.5 preload (AML-resolved config path).");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.6 preload (safe drawing-event diagnostic).");
 }
 
 ON_MOD_LOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.5 loaded.");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.6 loaded.");
     LoadConfig();
     SaveDefaultConfigIfMissing();
-    DAMZ_LOGI("Config path handling finished. No RenderWare symbols, callbacks, hooks, or graphics changes are active.");
+
+    // Register one read-only event callback as an isolated renderer-lifecycle diagnostic.
+    // No RwRenderState calls, symbol probes, or graphics changes are performed.
+    Events::drawingEvent.after += OnDrawingEvent;
+    DAMZ_LOGI("Drawing-event diagnostic registered. No RenderWare state is read or modified.");
 }
