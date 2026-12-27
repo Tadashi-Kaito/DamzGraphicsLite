@@ -1,5 +1,6 @@
 #include <mod/amlmod.h>
 #include <android/log.h>
+#include <cstdint>
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
@@ -180,18 +181,64 @@ static void SaveDefaultConfigIfMissing()
         DAMZ_LOGI("Writing settings.ini failed at %s.", gConfigFile);
 }
 
-MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.9, DamzMods)
+
+static void ProbeTextureSymbols()
+{
+    // Read-only symbol lookup only. These functions are never called in this build.
+    if (!aml)
+    {
+        DAMZ_LOGI("AML interface unavailable; texture symbol probe skipped.");
+        return;
+    }
+
+    void* gameHandle = aml->GetLibHandle("libGTASA.so");
+    if (!gameHandle)
+    {
+        DAMZ_LOGI("libGTASA.so handle unavailable; texture symbol probe skipped.");
+        return;
+    }
+
+    struct SymbolProbe
+    {
+        const char* label;
+        const char* name;
+    };
+
+    const SymbolProbe probes[] = {
+        {"RwTexDictionaryGtaStreamRead", "_Z28RwTexDictionaryGtaStreamReadP8RwStream"},
+        {"RwTextureGtaStreamRead", "_Z22RwTextureGtaStreamReadP8RwStream"},
+        {"RwTexDictionaryForAllTextures",
+         "_Z29RwTexDictionaryForAllTexturesPK15RwTexDictionaryPFP9RwTextureS3_PvES4_"},
+        {"RwTexDictionaryForAllTexDictionaries",
+         "_Z36RwTexDictionaryForAllTexDictionariesPFP15RwTexDictionaryS0_PvES1_"},
+        {"RwRasterGetNumLevels", "_Z20RwRasterGetNumLevelsP8RwRaster"}
+    };
+
+    for (const SymbolProbe& probe : probes)
+    {
+        const uintptr_t address = aml->GetSym(gameHandle, probe.name);
+        DAMZ_LOGI("%s: %s (%p).",
+                  probe.label,
+                  address ? "found" : "not found",
+                  reinterpret_cast<void*>(address));
+    }
+
+    DAMZ_LOGI("Read-only texture probe complete; no texture API calls, callbacks, hooks, or rendering changes.");
+}
+
+MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.2.0, DamzMods)
 NEEDGAME(com.rockstargames.gtasa)
 
 ON_MOD_PRELOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.9 preload (safe config-only build).");
+    DAMZ_LOGI("DamzGraphicsLite 0.2.0 preload (safe config-only build).");
 }
 
 ON_MOD_LOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.9 loaded.");
+    DAMZ_LOGI("DamzGraphicsLite 0.2.0 loaded.");
     LoadConfig();
     SaveDefaultConfigIfMissing();
+    ProbeTextureSymbols();
     DAMZ_LOGI("Safe config-only mode: no game events, RenderWare APIs, hooks, or graphics changes are active.");
 }
