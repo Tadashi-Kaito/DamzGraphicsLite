@@ -22,17 +22,17 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - [x] Settings parser and default `settings.ini` creation
 - [x] User-confirmed successful game startup: v0.1.1, v0.1.3, v0.1.7, v0.1.9 and v0.2.0
 - [x] Renderer research: per-texture filter metadata, texture-read path, and mip-level constraints documented in [RENDERER_RESEARCH.md](RENDERER_RESEARCH.md)
-- [x] v0.2.1 prototype: opt-in hook on `RwTextureGtaStreamRead`; disabled by default
-- [ ] Build and inspect v0.2.1
-- [ ] Verify default-off startup on device
-- [ ] Verify opt-in filter behavior and visual impact on device
+- [x] v0.2.2 restored to the exact v0.2.0 config-only source with version metadata updated
+- [x] User-confirmed successful startup on device: v0.2.2
+- [ ] Isolate the v0.2.1 startup regression in small, separately testable changes
+- [ ] Choose a renderer enhancement path only after compatibility and performance validation
 - [ ] Profile FPS and frame-time cost on Redmi 9C
 - [ ] In-game settings UI
 - [ ] Implement lighting/contrast/sharpening only after separate pipeline research
 
 ## Known unstable versions
-- v0.1.6 and v0.1.8 caused black screens on the user's device. Do not install these versions.
-- v0.1.7, v0.1.9 and v0.2.0 were confirmed to enter gameplay. v0.2.0 is the latest device-confirmed baseline.
+- v0.1.6, v0.1.8 and v0.2.1 caused black screens on the user's device. Do not install these versions.
+- v0.1.7, v0.1.9, v0.2.0 and v0.2.2 were confirmed to enter gameplay. v0.2.2 is the latest device-confirmed baseline.
 
 ## Config file
 The plugin resolves its base folder from AML at runtime and uses:
@@ -45,21 +45,7 @@ Existing config keys:
 - `lighting`: 0.00–1.00
 - `contrast`: 0.50–1.50
 - `night_brightness`: 0.50–2.00
-- `texture_filtering`: 0 or 1 (default 0, disabled)
-- `texture_filter_mode`: 2 (bilinear) or 6 (trilinear when mip levels are present; otherwise bilinear)
-
-The earlier sharpening, clarity, lighting, contrast and night-brightness values are parsed only; they do not change game rendering yet.
-
-### Enabling the v0.2.1 texture-filter prototype
-Do not enable this until the default-off v0.2.1 build has passed the user's normal startup test.
-
-To test the prototype later, add these lines to the existing `settings.ini`:
-```ini
-texture_filtering=1
-texture_filter_mode=6
-```
-
-Mode 6 is applied only when `RwRasterGetNumLevels` reports more than one mip level. Otherwise the texture falls back to mode 2 (bilinear). The hook changes only the low filter-mode byte in `RwTexture::filterAddressing`; U/V texture-addressing flags are preserved. It does not generate mipmaps.
+The currently implemented parser also reserves several graphics values, but none changes rendering yet. The v0.2.1 texture-filter experiment was removed after it caused a black screen on the target device.
 
 ## Renderer approach
 The v0.2.1 prototype hooks the per-texture GTA stream-read function, calls the original first, then adjusts the returned texture's filter metadata. This follows the Android texture-loading path documented in [RENDERER_RESEARCH.md](RENDERER_RESEARCH.md). The hook is gated by `texture_filtering=1`; no hook is installed with the default setting.
