@@ -1,8 +1,6 @@
 #include <mod/amlmod.h>
 #include <android/log.h>
 #include <plugin-sdk/game_sa/plugin.h>
-#include <plugin-sdk/renderware/RwTexture.h>
-#include <plugin-sdk/renderware/RwRaster.h>
 #include <cstdint>
 #include <algorithm>
 #include <cerrno>
@@ -229,17 +227,17 @@ static void ProbeTextureSymbols()
     DAMZ_LOGI("Read-only texture probe complete; no texture API calls, callbacks, hooks, or rendering changes.");
 }
 
-MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.2.3, DamzMods)
+MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.2.4, DamzMods)
 NEEDGAME(com.rockstargames.gtasa)
 
 ON_MOD_PRELOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.2.3 preload (safe config-only build).");
+    DAMZ_LOGI("DamzGraphicsLite 0.2.4 preload (safe config-only build).");
 }
 
 ON_MOD_LOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.2.3 loaded.");
+    DAMZ_LOGI("DamzGraphicsLite 0.2.4 loaded.");
     LoadConfig();
     SaveDefaultConfigIfMissing();
     ProbeTextureSymbols();
