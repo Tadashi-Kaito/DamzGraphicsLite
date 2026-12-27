@@ -27,6 +27,12 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 
 No RenderWare/OpenGL hooks are enabled yet. Unknown game offsets, symbols, and calling conventions are deliberately not guessed. Sharpening/filtering can improve perceived clarity but cannot recreate detail missing from source textures; real vehicle/road detail improvements require compatible replacement textures.
 
+## RenderWare filtering research
+- The pinned RenderWare header confirms `rwRENDERSTATETEXTUREFILTER` and filter modes including bilinear (`rwFILTERLINEAR`) and trilinear (`rwFILTERLINEARMIPLINEAR`). The header documents bilinear as the default.
+- The available header exposes `RwRenderStateGet` and `RwRenderStateSet`; the current plugin only checks whether their symbols resolve. It does not call them yet.
+- No dedicated mipmapping toggle API was found in the pinned RenderWare header. The earlier speculative mipmap symbol probes were removed rather than risking false diagnostics.
+- A persistent filter change still needs verification of RenderWare state lifetime and interaction with the game's render pipeline. It will not be enabled until that is confirmed; trilinear filtering may cost extra GPU time on Redmi 9C-class hardware.
+
 ## Credits
 - AML headers: RusJJ / AndroidModLoader.
 - GTA SA Android RenderWare SDK declarations: 0xavion / gtasa-android-plugins-base (MIT; upstream license retained in its repository).
