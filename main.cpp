@@ -10,10 +10,50 @@
 #error "DamzGraphicsLite requires the baseline AML interface declarations (IAML_VER 1.3.0 or newer)."
 #endif
 
+#if !defined(AML64)
+#error "DamzGraphicsLite is built for arm64-v8a only."
+#endif
+
 #define DAMZ_LOGI(...) __android_log_print(ANDROID_LOG_INFO, "DamzGraphicsLite", __VA_ARGS__)
 
 MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.0, DamzMods)
 NEEDGAME(com.rockstargames.gtasa)
+
+static void ProbeRenderWareSymbols()
+{
+    if (!aml)
+    {
+        DAMZ_LOGI("AML interface unavailable; skipping RenderWare symbol probe.");
+        return;
+    }
+
+    void* gameHandle = aml->GetLibHandle("libGTASA.so");
+    if (!gameHandle)
+    {
+        DAMZ_LOGI("libGTASA.so handle unavailable; skipping RenderWare symbol probe.");
+        return;
+    }
+
+    struct SymbolProbe
+    {
+        const char* label;
+        const char* symbol;
+    };
+
+    static const SymbolProbe probes[] = {
+        {"RenderStateVectorGetDefault", "_Z46RxRenderStateVectorGetDefaultRenderStateVectorv"},
+        {"RenderStateVectorSetDefault", "_Z46RxRenderStateVectorSetDefaultRenderStateVectorP19RxRenderStateVector"},
+        {"RenderStateVectorCreate", "_Z25RxRenderStateVectorCreatei"},
+        {"RenderStateVectorDestroy", "_Z26RxRenderStateVectorDestroyP19RxRenderStateVector"},
+        {"RwRenderStateSet", "_Z16RwRenderStateSet13RwRenderStatePv"},
+    };
+
+    for (const SymbolProbe& probe : probes)
+    {
+        const uintptr_t address = aml->GetSym(gameHandle, probe.symbol);
+        DAMZ_LOGI("RenderWare symbol %s: %s", probe.label, address ? "found" : "missing");
+    }
+}
 
 ON_MOD_PRELOAD()
 {
@@ -24,5 +64,6 @@ ON_MOD_LOAD()
 {
     DAMZ_LOGI("DamzGraphicsLite loaded.");
     DAMZ_LOGI("AML interface header baseline: %08X", IAML_VER);
+    ProbeRenderWareSymbols();
     DAMZ_LOGI("Graphics hooks remain disabled until GTA SA 2.10 targets are verified.");
 }
