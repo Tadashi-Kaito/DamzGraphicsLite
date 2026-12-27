@@ -14,8 +14,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fetch AML Plugin SDK headers and support sources
-        run: git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git deps/aml-psdk
+      - name: Download AML mod headers
+        run: |
+          curl -L https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip -o aml.zip
+          unzip -q aml.zip
+          mkdir -p include
+          cp -R AndroidModLoader-main/mod include/mod
 
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
