@@ -14,6 +14,7 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - Build workflow pins the AML header snapshot at `84abff8a0c8606b9e8147030171ccad5c3be4500` instead of downloading the moving `main` branch.
 - The pinned `iaml.h` declares `IAML_VER 01030000`. This is the interface-header version, not the AML app/core version.
 - The compile-time guard rejects older interface declarations. Runtime loading still needs testing with the user's installed AML v1.4 build.
+- GTA SA Android 2.10 RenderWare declarations are pinned to `kudanilll/gtasa-android-plugins-base` commit `9b0f47714f3206cbbb2ef5870f276c0fb21155f4`; only headers are included at this stage.
 
 ## Current implementation status
 - [x] ARM64 shared-library build
@@ -25,6 +26,10 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - [ ] FPS and visual-quality profiling on Redmi 9C
 
 No RenderWare/OpenGL hooks are enabled yet. Unknown game offsets, symbols, and calling conventions are deliberately not guessed. Sharpening/filtering can improve perceived clarity but cannot recreate detail missing from source textures; real vehicle/road detail improvements require compatible replacement textures.
+
+## Credits
+- AML headers: RusJJ / AndroidModLoader.
+- GTA SA Android RenderWare SDK declarations: 0xavion / gtasa-android-plugins-base (MIT; upstream license retained in its repository).
 
 ## Build
 GitHub Actions builds `libs/arm64-v8a/libDamzGraphicsLite64.so` and uploads it as the `DamzGraphicsLite64` artifact.
