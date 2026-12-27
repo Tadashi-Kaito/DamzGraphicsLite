@@ -25,13 +25,13 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - [ ] In-game settings UI and saved configuration
 - [ ] FPS and visual-quality profiling on Redmi 9C
 
-A narrowly scoped `RwRenderStateSet` pass-through diagnostic hook is now compiled. It forwards every state unchanged and logs the first texture-filter state it sees; it does not yet modify graphics. The hook target and detour/original-function argument order follow the pinned AML interface and PSDK usage examples. Runtime stability and actual traffic still need to be verified in GTA SA Android 2.10 with AML v1.4 before any override is enabled. Unknown game offsets and unverified calling conventions are not guessed. Sharpening/filtering can improve perceived clarity but cannot recreate detail missing from source textures; real vehicle/road detail improvements require compatible replacement textures.
+A narrowly scoped `RwRenderStateSet` pass-through diagnostic hook is compiled and scheduled to install only after the `InitialiseRenderWare` event completes. This avoids intercepting renderer startup and prevents duplicate installation. It forwards every state unchanged and logs the first texture-filter state it sees; it does not modify graphics. The hook target and detour/original-function argument order follow the pinned AML interface and PSDK usage examples. Runtime stability and actual traffic still need to be verified in GTA SA Android 2.10 with AML v1.4 before any override is enabled. Unknown game offsets and unverified calling conventions are not guessed. Sharpening/filtering can improve perceived clarity but cannot recreate detail missing from source textures; real vehicle/road detail improvements require compatible replacement textures.
 
 ## RenderWare filtering research
 - The pinned RenderWare header confirms `rwRENDERSTATETEXTUREFILTER` and filter modes including bilinear (`rwFILTERLINEAR`) and trilinear (`rwFILTERLINEARMIPLINEAR`). The header documents bilinear as the default.
 - The plugin resolves `RwRenderStateSet` and installs a pass-through diagnostic hook. `RwRenderStateGet` is only checked for symbol availability; neither API is used to alter the current filter.
 - No dedicated mipmapping toggle API was found in the pinned RenderWare header. The earlier speculative mipmap symbol probes were removed rather than risking false diagnostics.
-- The diagnostic hook must first be confirmed to load and receive texture-filter traffic. A persistent filter change still needs verification of RenderWare state lifetime and interaction with the game's render pipeline. It will not be enabled until that is confirmed; trilinear filtering may cost extra GPU time on Redmi 9C-class hardware.
+- The post-initialization diagnostic hook must first be confirmed to install, load, and receive texture-filter traffic. A persistent filter change still needs verification of RenderWare state lifetime and interaction with the game's render pipeline. It will not be enabled until that is confirmed; trilinear filtering may cost extra GPU time on Redmi 9C-class hardware.
 
 ## Credits
 - AML headers: RusJJ / AndroidModLoader.
