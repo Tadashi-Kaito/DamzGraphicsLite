@@ -186,7 +186,7 @@ static void SaveDefaultConfigIfMissing()
     }
 
     bool writeOk = std::fputs(
-        "# DamzGraphicsLite settings. Values are reserved until renderer support is validated.\n"
+        "# DamzGraphicsLite settings. Texture filtering is opt-in and disabled by default.\n"
         "preset=0\n"
         "sharpening=0.00\n"
         "texture_clarity=0.00\n"
