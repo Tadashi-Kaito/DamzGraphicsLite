@@ -106,6 +106,7 @@ static void ProbeDefaultTextureFilter()
 // unchanged; no texture-filter override is enabled until runtime traffic is verified.
 static decltype(RwRenderStateSet) g_originalRenderStateSet = nullptr;
 static bool g_loggedFirstFilterState = false;
+static bool g_hookInstallAttempted = false;
 
 static RwBool HookRwRenderStateSet(RwRenderState state, void* value)
 {
@@ -123,6 +124,10 @@ static RwBool HookRwRenderStateSet(RwRenderState state, void* value)
 
 static void InstallRenderStateDiagnosticHook()
 {
+    if (g_hookInstallAttempted)
+        return;
+    g_hookInstallAttempted = true;
+
     if (!aml)
     {
         DAMZ_LOGI("AML interface unavailable; render-state hook skipped.");
@@ -166,6 +171,9 @@ static void OnRenderWareInitialized()
     DAMZ_LOGI("RenderWare initialization completed; checking runtime symbols.");
     ProbeRenderWareSymbols();
     ProbeDefaultTextureFilter();
+    // Install only after the renderer has finished initialization, avoiding
+    // interception during RenderWare startup and duplicate hooks on re-entry.
+    InstallRenderStateDiagnosticHook();
 }
 
 ON_MOD_PRELOAD()
@@ -195,6 +203,5 @@ ON_MOD_LOAD()
         DAMZ_LOGI("RenderWare init event symbol unavailable; runtime probe deferred.");
     }
 
-    InstallRenderStateDiagnosticHook();
-    DAMZ_LOGI("Texture filtering remains unchanged; diagnostic hook only.");
+    DAMZ_LOGI("RenderWare diagnostics will run after renderer initialization.");
 }
