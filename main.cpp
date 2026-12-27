@@ -1,5 +1,6 @@
 #include <mod/amlmod.h>
 #include <android/log.h>
+#include <plugin-sdk/game_sa/plugin.h>
 #include <atomic>
 #include <plugin-sdk/renderware/RwTexture.h>
 #include <plugin-sdk/renderware/RwRaster.h>
