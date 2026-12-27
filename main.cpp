@@ -56,10 +56,57 @@ static void ProbeRenderWareSymbols()
     }
 }
 
+static void ProbeDefaultTextureFilter()
+{
+    if (!aml)
+        return;
+
+    void* gameHandle = aml->GetLibHandle("libGTASA.so");
+    if (!gameHandle)
+        return;
+
+    const uintptr_t address = aml->GetSym(
+        gameHandle,
+        "_Z46RxRenderStateVectorGetDefaultRenderStateVectorv"
+    );
+    if (!address)
+    {
+        DAMZ_LOGI("Default RenderWare state vector getter unavailable.");
+        return;
+    }
+
+    using GetDefaultStateVectorFn = const RxRenderStateVector* (*)();
+    const auto getDefaultStateVector =
+        reinterpret_cast<GetDefaultStateVectorFn>(address);
+
+    const RxRenderStateVector* state = getDefaultStateVector();
+    if (!state)
+    {
+        DAMZ_LOGI("Default RenderWare state vector is null.");
+        return;
+    }
+
+    const char* filterName = "unknown";
+    switch (state->FilterMode)
+    {
+        case rwFILTERNEAREST: filterName = "nearest"; break;
+        case rwFILTERLINEAR: filterName = "bilinear"; break;
+        case rwFILTERMIPNEAREST: filterName = "mip-nearest"; break;
+        case rwFILTERMIPLINEAR: filterName = "mip-bilinear"; break;
+        case rwFILTERLINEARMIPNEAREST: filterName = "trilinear-nearest"; break;
+        case rwFILTERLINEARMIPLINEAR: filterName = "trilinear"; break;
+        default: break;
+    }
+
+    DAMZ_LOGI("Default RenderWare texture filter: %s (%u)",
+              filterName, static_cast<unsigned>(state->FilterMode));
+}
+
 static void OnRenderWareInitialized()
 {
     DAMZ_LOGI("RenderWare initialization completed; checking runtime symbols.");
     ProbeRenderWareSymbols();
+    ProbeDefaultTextureFilter();
 }
 
 ON_MOD_PRELOAD()
