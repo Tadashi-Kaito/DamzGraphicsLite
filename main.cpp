@@ -1,5 +1,4 @@
 #include <mod/amlmod.h>
-#include <plugin-sdk/game_sa/Events.h>
 #include <android/log.h>
 #include <algorithm>
 #include <cerrno>
@@ -20,29 +19,17 @@
 
 struct GraphicsConfig
 {
-    int preset = 0;              // 0=Low, 1=Medium, 2=High
-    float sharpening = 0.0f;     // reserved; not applied in this safe-config stage
-    float textureClarity = 0.0f; // reserved; not applied in this safe-config stage
-    float lighting = 0.0f;       // reserved; not applied in this safe-config stage
-    float contrast = 1.0f;       // reserved; not applied in this safe-config stage
-    float nightBrightness = 1.0f;// reserved; not applied in this safe-config stage
+    int preset = 0;
+    float sharpening = 0.0f;
+    float textureClarity = 0.0f;
+    float lighting = 0.0f;
+    float contrast = 1.0f;
+    float nightBrightness = 1.0f;
 };
 
 static GraphicsConfig gConfig;
 static char gConfigDir[512] = {};
 static char gConfigFile[640] = {};
-static bool gDrawingEventReported = false;
-
-// Diagnostic only: confirms the verified Render2dStuff event is reached.
-// It does not call RenderWare functions or modify any game/render state.
-static void OnDrawingEvent()
-{
-    if (!gDrawingEventReported)
-    {
-        gDrawingEventReported = true;
-        DAMZ_LOGI("Render2dStuff drawing event reached; diagnostic callback is read-only.");
-    }
-}
 
 static float ClampFloat(float value, float minValue, float maxValue, float fallback)
 {
@@ -193,22 +180,18 @@ static void SaveDefaultConfigIfMissing()
         DAMZ_LOGI("Writing settings.ini failed at %s.", gConfigFile);
 }
 
-MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.6, DamzMods)
+MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.7, DamzMods)
 NEEDGAME(com.rockstargames.gtasa)
 
 ON_MOD_PRELOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.6 preload (safe drawing-event diagnostic).");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.7 preload (safe config-only build).");
 }
 
 ON_MOD_LOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.6 loaded.");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.7 loaded.");
     LoadConfig();
     SaveDefaultConfigIfMissing();
-
-    // Register one read-only event callback as an isolated renderer-lifecycle diagnostic.
-    // No RwRenderState calls, symbol probes, or graphics changes are performed.
-    Events::drawingEvent.after += OnDrawingEvent;
-    DAMZ_LOGI("Drawing-event diagnostic registered. No RenderWare state is read or modified.");
+    DAMZ_LOGI("Safe config-only mode: no game events, RenderWare APIs, hooks, or graphics changes are active.");
 }
