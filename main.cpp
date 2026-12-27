@@ -74,11 +74,20 @@ static bool BuildConfigPaths()
 
 static bool EnsureDirectory(const char* path)
 {
-    if (mkdir(path, 0775) == 0 || errno == EEXIST)
-        return true;
+    if (mkdir(path, 0775) != 0 && errno != EEXIST)
+    {
+        DAMZ_LOGI("Could not create directory %s (errno=%d).", path, errno);
+        return false;
+    }
 
-    DAMZ_LOGI("Could not create directory %s (errno=%d).", path, errno);
-    return false;
+    struct stat info = {};
+    if (stat(path, &info) != 0 || !S_ISDIR(info.st_mode))
+    {
+        DAMZ_LOGI("Config path exists but is not a directory: %s (errno=%d).", path, errno);
+        return false;
+    }
+
+    return true;
 }
 
 static bool EnsureConfigDirectory()
@@ -145,7 +154,7 @@ static void LoadConfig()
 
 static void SaveDefaultConfigIfMissing()
 {
-    if (!gConfigFile[0] && !BuildConfigPaths())
+    if ((!gConfigFile[0] && !BuildConfigPaths()) || !EnsureConfigDirectory())
         return;
 
     FILE* file = std::fopen(gConfigFile, "r");
@@ -180,17 +189,17 @@ static void SaveDefaultConfigIfMissing()
         DAMZ_LOGI("Writing settings.ini failed at %s.", gConfigFile);
 }
 
-MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.7, DamzMods)
+MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.8, DamzMods)
 NEEDGAME(com.rockstargames.gtasa)
 
 ON_MOD_PRELOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.7 preload (safe config-only build).");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.8 preload (safe config-only build).");
 }
 
 ON_MOD_LOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.7 loaded.");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.8 loaded.");
     LoadConfig();
     SaveDefaultConfigIfMissing();
     DAMZ_LOGI("Safe config-only mode: no game events, RenderWare APIs, hooks, or graphics changes are active.");
