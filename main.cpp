@@ -16,8 +16,6 @@
 #endif
 
 #define DAMZ_LOGI(...) __android_log_print(ANDROID_LOG_INFO, "DamzGraphicsLite", __VA_ARGS__)
-#define DAMZ_CONFIG_DIR "/sdcard/Android/data/com.rockstargames.gtasa/files/DamzMods/DamzGraphicsLite"
-#define DAMZ_CONFIG_FILE DAMZ_CONFIG_DIR "/settings.ini"
 
 struct GraphicsConfig
 {
@@ -30,6 +28,8 @@ struct GraphicsConfig
 };
 
 static GraphicsConfig gConfig;
+static char gConfigDir[512] = {};
+static char gConfigFile[640] = {};
 
 static float ClampFloat(float value, float minValue, float maxValue, float fallback)
 {
@@ -37,21 +37,82 @@ static float ClampFloat(float value, float minValue, float maxValue, float fallb
     return std::max(minValue, std::min(value, maxValue));
 }
 
-static void EnsureConfigDirectory()
+static bool BuildConfigPaths()
 {
-    // Creating an already-existing directory is harmless (EEXIST).
-    mkdir("/sdcard/Android/data/com.rockstargames.gtasa/files/DamzMods", 0775);
-    mkdir(DAMZ_CONFIG_DIR, 0775);
+    if (!aml)
+    {
+        DAMZ_LOGI("AML interface is unavailable; config path cannot be resolved.");
+        return false;
+    }
+
+    const char* androidDataPath = aml->GetAndroidDataPath();
+    if (!androidDataPath || !androidDataPath[0])
+    {
+        DAMZ_LOGI("AML returned an empty Android data path; config path cannot be resolved.");
+        return false;
+    }
+
+    int dirLength = std::snprintf(gConfigDir, sizeof(gConfigDir),
+                                  "%s/DamzMods/DamzGraphicsLite", androidDataPath);
+    if (dirLength <= 0 || static_cast<size_t>(dirLength) >= sizeof(gConfigDir))
+    {
+        DAMZ_LOGI("Config directory path is too long.");
+        return false;
+    }
+
+    int fileLength = std::snprintf(gConfigFile, sizeof(gConfigFile),
+                                   "%s/settings.ini", gConfigDir);
+    if (fileLength <= 0 || static_cast<size_t>(fileLength) >= sizeof(gConfigFile))
+    {
+        DAMZ_LOGI("Config file path is too long.");
+        return false;
+    }
+
+    DAMZ_LOGI("Resolved config path: %s", gConfigFile);
+    return true;
+}
+
+static bool EnsureDirectory(const char* path)
+{
+    if (mkdir(path, 0775) == 0 || errno == EEXIST)
+        return true;
+
+    DAMZ_LOGI("Could not create directory %s (errno=%d).", path, errno);
+    return false;
+}
+
+static bool EnsureConfigDirectory()
+{
+    char parentDir[512] = {};
+    const char* suffix = "/DamzMods/DamzGraphicsLite";
+    size_t fullLength = std::strlen(gConfigDir);
+    size_t suffixLength = std::strlen(suffix);
+    if (fullLength <= suffixLength || fullLength >= sizeof(parentDir))
+    {
+        DAMZ_LOGI("Invalid config directory path.");
+        return false;
+    }
+
+    std::memcpy(parentDir, gConfigDir, fullLength - suffixLength);
+    parentDir[fullLength - suffixLength] = '\0';
+
+    char damzModsDir[512] = {};
+    int parentLength = std::snprintf(damzModsDir, sizeof(damzModsDir), "%s/DamzMods", parentDir);
+    if (parentLength <= 0 || static_cast<size_t>(parentLength) >= sizeof(damzModsDir))
+        return false;
+
+    return EnsureDirectory(damzModsDir) && EnsureDirectory(gConfigDir);
 }
 
 static void LoadConfig()
 {
-    EnsureConfigDirectory();
+    if (!BuildConfigPaths() || !EnsureConfigDirectory())
+        return;
 
-    FILE* file = std::fopen(DAMZ_CONFIG_FILE, "r");
+    FILE* file = std::fopen(gConfigFile, "r");
     if (!file)
     {
-        DAMZ_LOGI("Config not found; writing safe defaults (errno=%d).", errno);
+        DAMZ_LOGI("Config not found or unreadable (errno=%d).", errno);
         return;
     }
 
@@ -84,21 +145,25 @@ static void LoadConfig()
 
 static void SaveDefaultConfigIfMissing()
 {
-    FILE* file = std::fopen(DAMZ_CONFIG_FILE, "r");
+    if (!gConfigFile[0] && !BuildConfigPaths())
+        return;
+
+    FILE* file = std::fopen(gConfigFile, "r");
     if (file)
     {
         std::fclose(file);
+        DAMZ_LOGI("Existing settings.ini found; keeping user values.");
         return;
     }
 
-    file = std::fopen(DAMZ_CONFIG_FILE, "w");
+    file = std::fopen(gConfigFile, "w");
     if (!file)
     {
-        DAMZ_LOGI("Could not create config file (errno=%d).", errno);
+        DAMZ_LOGI("Could not create %s (errno=%d).", gConfigFile, errno);
         return;
     }
 
-    std::fputs(
+    bool writeOk = std::fputs(
         "# DamzGraphicsLite settings. Values are reserved until renderer support is validated.\n"
         "preset=0\n"
         "sharpening=0.00\n"
@@ -106,23 +171,27 @@ static void SaveDefaultConfigIfMissing()
         "lighting=0.00\n"
         "contrast=1.00\n"
         "night_brightness=1.00\n",
-        file);
-    std::fclose(file);
-    DAMZ_LOGI("Default settings.ini created.");
+        file) >= 0;
+    bool closeOk = std::fclose(file) == 0;
+
+    if (writeOk && closeOk)
+        DAMZ_LOGI("Default settings.ini created at %s.", gConfigFile);
+    else
+        DAMZ_LOGI("Writing settings.ini failed at %s.", gConfigFile);
 }
 
-MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.4, DamzMods)
+MYMOD(net.damz.graphicslite, DamzGraphicsLite, 0.1.5, DamzMods)
 NEEDGAME(com.rockstargames.gtasa)
 
 ON_MOD_PRELOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.4 preload (safe config foundation).");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.5 preload (AML-resolved config path).");
 }
 
 ON_MOD_LOAD()
 {
-    DAMZ_LOGI("DamzGraphicsLite 0.1.4 loaded.");
+    DAMZ_LOGI("DamzGraphicsLite 0.1.5 loaded.");
     LoadConfig();
     SaveDefaultConfigIfMissing();
-    DAMZ_LOGI("Config foundation ready. No RenderWare symbols, callbacks, hooks, or graphics changes are active.");
+    DAMZ_LOGI("Config path handling finished. No RenderWare symbols, callbacks, hooks, or graphics changes are active.");
 }
