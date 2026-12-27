@@ -23,7 +23,9 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - [x] User-confirmed successful game startup: v0.1.1, v0.1.3, v0.1.7, v0.1.9 and v0.2.0
 - [x] Renderer research: per-texture filter metadata, texture-read path, and mip-level constraints documented in [RENDERER_RESEARCH.md](RENDERER_RESEARCH.md)
 - [x] v0.2.2 restored to the exact v0.2.0 config-only source with version metadata updated
-- [x] User-confirmed successful startup on device: v0.2.2
+- [x] User-confirmed successful startup on device: v0.2.2 and v0.2.4
+- [x] v0.2.4 isolates plugin.h and is the current device-confirmed safe baseline
+- [ ] Isolate RwRaster.h without RwTexture.h in v0.2.6
 - [ ] Isolate the v0.2.1 startup regression in small, separately testable changes
 - [ ] Choose a renderer enhancement path only after compatibility and performance validation
 - [ ] Profile FPS and frame-time cost on Redmi 9C
@@ -31,8 +33,8 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - [ ] Implement lighting/contrast/sharpening only after separate pipeline research
 
 ## Known unstable versions
-- v0.1.6, v0.1.8 and v0.2.1 caused black screens on the user's device. Do not install these versions.
-- v0.1.7, v0.1.9, v0.2.0 and v0.2.2 were confirmed to enter gameplay. v0.2.2 is the latest device-confirmed baseline.
+- v0.1.6, v0.1.8, v0.2.1, v0.2.3 and v0.2.5 caused black screens on the user's device. Do not install these versions.
+- v0.1.7, v0.1.9, v0.2.0, v0.2.2 and v0.2.4 were confirmed to enter gameplay. v0.2.4 is the latest device-confirmed baseline.
 
 ## Config file
 The plugin resolves its base folder from AML at runtime and uses:
@@ -45,7 +47,7 @@ Existing config keys:
 - `lighting`: 0.00–1.00
 - `contrast`: 0.50–1.50
 - `night_brightness`: 0.50–2.00
-The currently implemented parser also reserves several graphics values, but none changes rendering yet. The v0.2.1 texture-filter experiment was removed after it caused a black screen on the target device.
+The currently implemented parser also reserves several graphics values, but none changes rendering yet. The v0.2.1 texture-filter experiment was removed after a black screen. The header-only test in v0.2.5, which added RwTexture.h to the v0.2.4 baseline, also caused a black screen; the exact loader-level cause is not known.
 
 ## Renderer approach
 The v0.2.1 prototype hooks the per-texture GTA stream-read function, calls the original first, then adjusts the returned texture's filter metadata. This follows the Android texture-loading path documented in [RENDERER_RESEARCH.md](RENDERER_RESEARCH.md). The hook is gated by `texture_filtering=1`; no hook is installed with the default setting.
