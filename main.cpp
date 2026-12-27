@@ -107,7 +107,7 @@ static void ProbeDefaultTextureFilter()
 static decltype(RwRenderStateSet) g_originalRenderStateSet = nullptr;
 static bool g_loggedFirstFilterState = false;
 
-static auto HookRwRenderStateSet(RwRenderState state, void* value)
+static RwBool HookRwRenderStateSet(RwRenderState state, void* value)
 {
     if (state == rwRENDERSTATETEXTUREFILTER && !g_loggedFirstFilterState)
     {
