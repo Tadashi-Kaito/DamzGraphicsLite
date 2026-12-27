@@ -146,8 +146,8 @@ static void InstallRenderStateDiagnosticHook()
 
     void* original = nullptr;
     const bool installed = aml->Hook(
-        gameHandle,
         reinterpret_cast<void*>(address),
+        reinterpret_cast<void*>(&HookRwRenderStateSet),
         &original);
 
     if (!installed || !original)
