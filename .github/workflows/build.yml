@@ -7,6 +7,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+env:
+  AML_HEADERS_REF: 84abff8a0c8606b9e8147030171ccad5c3be4500
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,14 +17,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download AML mod headers
+      - name: Download pinned AML compatibility headers
         run: |
-          curl -fL https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip -o aml.zip
+          curl -fL "https://github.com/RusJJ/AndroidModLoader/archive/${AML_HEADERS_REF}.zip" -o aml.zip
           unzip -q aml.zip
           mkdir -p include
-          cp -R AndroidModLoader-main/mod include/mod
+          cp -R "AndroidModLoader-${AML_HEADERS_REF}/mod" include/mod
           test -s include/mod/amlmod.h
-          test -s include/mod/logger.h
+          test -s include/mod/iaml.h
+          grep -q '#define IAML_VER 01030000' include/mod/iaml.h
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
