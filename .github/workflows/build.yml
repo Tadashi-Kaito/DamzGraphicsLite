@@ -30,9 +30,9 @@ jobs:
 
       - name: Download GTA SA 2.10 RenderWare SDK headers
         run: |
-          curl -fL "https://github.com/kudanilll/gtasa-android-plugins-base/archive/\${PSDK_REF}.zip" -o psdk.zip
+          curl -fL "https://github.com/kudanilll/gtasa-android-plugins-base/archive/${PSDK_REF}.zip" -o psdk.zip
           unzip -q psdk.zip
-          cp -R "gtasa-android-plugins-base-\${PSDK_REF}/plugin-sdk" include/plugin-sdk
+          cp -R "gtasa-android-plugins-base-${PSDK_REF}/plugin-sdk" include/plugin-sdk
           test -s include/plugin-sdk/game_sa/plugin.h
           test -s include/plugin-sdk/renderware/RwRender.h
 
