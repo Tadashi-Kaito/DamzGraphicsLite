@@ -16,22 +16,33 @@ jobs:
 
       - name: Download AML mod headers
         run: |
-          curl -L https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip -o aml.zip
+          curl -fL https://github.com/RusJJ/AndroidModLoader/archive/refs/heads/main.zip -o aml.zip
           unzip -q aml.zip
           mkdir -p include
           cp -R AndroidModLoader-main/mod include/mod
+          test -s include/mod/amlmod.h
+          test -s include/mod/logger.h
 
-      - name: Set up Android NDK
-        uses: nttld/setup-ndk@v1
-        with:
-          ndk-version: r26d
-          local-cache: true
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK r26d
+        run: |
+          sdkmanager --install "ndk;26.3.11579264"
+          NDK="$ANDROID_HOME/ndk/26.3.11579264"
+          test -x "$NDK/ndk-build"
+          test -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "$NDK" >> "$GITHUB_PATH"
 
       - name: Build arm64 library
-        run: ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk
+        run: |
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk
 
       - name: Verify output
-        run: test -s libs/arm64-v8a/libDamzGraphicsLite64.so
+        run: |
+          test -s libs/arm64-v8a/libDamzGraphicsLite64.so
+          file libs/arm64-v8a/libDamzGraphicsLite64.so
 
       - name: Upload library
         uses: actions/upload-artifact@v4
