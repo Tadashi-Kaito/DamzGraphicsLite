@@ -19,17 +19,20 @@ Lightweight graphics enhancement plugin for GTA San Andreas Android.
 - [x] ARM64 shared-library build
 - [x] AML mod metadata and GTA SA package restriction
 - [x] Minimal safe-startup build (v0.1.1)
-- [ ] Runtime load test in GTA SA Android 2.10 (including AML v1.4)
+- [x] Read-only renderer symbol diagnostics (v0.1.2–v0.1.3)
+- [x] Persistent settings parser and safe default config creation (v0.1.4)
+- [x] Runtime startup test for v0.1.1 and v0.1.3 reported successful by the user
+- [ ] Runtime startup/config-file test for v0.1.4 (pending)
 - [ ] Diagnose previous black-screen regression
 - [ ] Reintroduce RenderWare diagnostics only after a clean startup test
 - [ ] Enable and validate actual graphics-setting changes
-- [ ] In-game settings UI and saved configuration
+- [ ] In-game settings UI (saved configuration foundation now exists)
 - [ ] FPS and visual-quality profiling on Redmi 9C
 
 ## Black-screen regression / safe startup
 The previous v0.1.0 build compiled successfully but caused a black screen when installed. The user confirmed GTA SA starts normally when the plugin is removed. The exact runtime fault is not yet proven.
 
-Version 0.1.1 therefore disables all RenderWare symbol lookups, RenderWare initialization callbacks, and hooks. It performs only AML mod preload/load logging and does not read or modify game rendering state. This build is intended to isolate plugin startup from the previous RenderWare integration. Do not re-enable the hook until a clean in-game startup is confirmed.
+Version 0.1.1 disabled all RenderWare symbol lookups, initialization callbacks, and hooks. The user confirmed the game starts with v0.1.1; v0.1.3's read-only symbol probe was also reported to start successfully. Version 0.1.4 adds only a small INI settings parser and default-file creation under `Android/data/com.rockstargames.gtasa/files/DamzMods/DamzGraphicsLite/`. It still does not call RenderWare, register callbacks, install hooks, or change graphics. Renderer work remains gated on further verified API/lifecycle research.
 
 ## Graphics approach
 Sharpening/filtering can improve perceived clarity but cannot recreate detail missing from source textures; real vehicle/road detail improvements require compatible replacement textures. Any future filtering override must be validated against RenderWare state lifetime and the game's render pipeline, with a low-cost default suitable for Redmi 9C-class hardware.
