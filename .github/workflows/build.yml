@@ -1,0 +1,37 @@
+name: Build DamzGraphicsLite64
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch AML Plugin SDK headers and support sources
+        run: git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git deps/aml-psdk
+
+      - name: Set up Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r26d
+          local-cache: true
+
+      - name: Build arm64 library
+        run: ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=./Android.mk NDK_APPLICATION_MK=./Application.mk
+
+      - name: Verify output
+        run: test -s libs/arm64-v8a/libDamzGraphicsLite64.so
+
+      - name: Upload library
+        uses: actions/upload-artifact@v4
+        with:
+          name: DamzGraphicsLite64
+          path: libs/arm64-v8a/libDamzGraphicsLite64.so
+          if-no-files-found: error
